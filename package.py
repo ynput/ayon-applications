@@ -1,6 +1,6 @@
 name = "applications"
 title = "Applications"
-version = "1.4.10"
+version = "1.4.11-dev"
 
 client_dir = "ayon_applications"
 
