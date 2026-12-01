@@ -445,6 +445,8 @@ class ApplicationsSettings(BaseSettingsModel):
         default_factory=AppGroup, title="Wrap")
     openrv: AppGroup = SettingsField(
         default_factory=AppGroup, title="OpenRV")
+    xstudio: AppGroup = SettingsField(
+        default_factory=AppGroup, title="xStudio")
     marvelousdesigner: AppGroup = SettingsField(
         default_factory=AppGroup, title="Marvelous Designer")
     clo: AppGroup = SettingsField(

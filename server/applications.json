@@ -1519,6 +1519,29 @@
                 }
             ]
         },
+        "xstudio": {
+            "enabled": true,
+            "host_name": "xstudio",
+            "environment": "{}",
+            "variants": [
+                {
+                    "name": "latest",
+                    "label": "",
+                    "show_grouped": true,
+                    "executables": {
+                        "windows": [],
+                        "darwin": [],
+                        "linux": []
+                    },
+                    "arguments": {
+                        "windows": [],
+                        "darwin": [],
+                        "linux": []
+                    },
+                    "environment": "{}"
+                }
+            ]
+        },
         "zbrush": {
             "enabled": true,
             "host_name": "zbrush",

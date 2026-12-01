@@ -95,6 +95,10 @@ INFO_BY_GROUP_NAME = {
         "label": "OpenRV",
         "icon": "openrv.png",
     },
+    "xstudio": {
+        "label": "xStudio",
+        "icon": "",
+    },
     "photoshop": {
         "label": "Photoshop",
         "icon": "photoshop.png",
