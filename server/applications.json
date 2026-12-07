@@ -1091,6 +1091,31 @@
                 }
             ]
         },
+        "affinity": {
+            "enabled": true,
+            "host_name": "affinity",
+            "environment": "{}",
+            "variants": [
+                {
+                    "name": "3",
+                    "label": "",
+                    "show_grouped": true,
+                    "executables": {
+                        "windows": [
+                            "{LOCALAPPDATA}\\Microsoft\\WindowsApps\\Affinity.exe"
+                        ],
+                        "darwin": [],
+                        "linux": []
+                    },
+                    "arguments": {
+                        "windows": [],
+                        "darwin": [],
+                        "linux": []
+                    },
+                    "environment": "{}"
+                }
+            ]
+        },
         "photoshop": {
             "enabled": true,
             "host_name": "photoshop",

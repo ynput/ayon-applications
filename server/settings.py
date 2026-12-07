@@ -71,10 +71,15 @@ async def applications_enum(
 
     apps_settings = settings.applications
     apps_fields = apps_settings.__fields__
+    additional_app_names = {
+        app.name for app in apps_settings.additional_apps if app.name
+    }
     apps_groups = set(apps_fields.keys())
     apps_groups.discard("additional_apps")
     all_variants_by_group_label = {}
     for group_name in apps_groups:
+        if group_name in additional_app_names:
+            continue
         app_group = getattr(apps_settings, group_name)
         # Skip disabled group
         if not app_group.enabled:
@@ -425,6 +430,8 @@ class ApplicationsSettings(BaseSettingsModel):
         default_factory=AppGroup, title="Harmony")
     tvpaint: AppGroup = SettingsField(
         default_factory=AppGroup, title="TVPaint")
+    affinity: AppGroup = SettingsField(
+        default_factory=AppGroup, title="Affinity")
     photoshop: AppGroup = SettingsField(
         default_factory=AppGroup, title="Photoshop")
     aftereffects: AppGroup = SettingsField(

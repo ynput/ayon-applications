@@ -35,7 +35,12 @@ def get_application_items(
 ) -> list[ApplicationItem]:
     app_settings = addon_settings["applications"]
     app_groups = app_settings.pop("additional_apps")
+    additional_app_names = {
+        group.get("name") for group in app_groups if group.get("name")
+    }
     for group_name, value in app_settings.items():
+        if group_name in additional_app_names:
+            continue
         if not value["enabled"]:
             continue
         value["name"] = group_name
