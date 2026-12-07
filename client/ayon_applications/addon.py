@@ -4,6 +4,7 @@ import os
 import sys
 import json
 import platform
+import shlex
 import traceback
 import tempfile
 import warnings
@@ -45,6 +46,14 @@ if typing.TYPE_CHECKING:
     from ayon_core.tools.tray.webserver import WebServerManager
     from ayon_applications.manager import Application
     from ayon_applications.ui.process_monitor import ProcessMonitorWindow
+
+
+def _split_app_args(app_args: Optional[str]) -> Optional[list[str]]:
+    if not app_args or not app_args.strip():
+        return None
+    # Non-posix mode keeps backslashes in Windows paths
+    posix = platform.system().lower() != "windows"
+    return shlex.split(app_args, posix=posix)
 
 
 class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
@@ -504,6 +513,7 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
         task_name: str,
         workfile_path: Optional[str] = None,
         use_last_workfile: Optional[bool] = None,
+        app_args: Optional[list[str]] = None,
     ):
         """Launch application.
 
@@ -515,6 +525,8 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
             workfile_path (Optional[str]): Workfile path to use.
             use_last_workfile (Optional[bool]): Explicitly tell to use or
                 not use last workfile. Ignored if 'workfile_path' is passed.
+            app_args (Optional[list[str]]): Additional arguments passed
+                to the application executable.
 
         """
         ensure_addons_are_process_ready(
@@ -551,6 +563,9 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
 
         elif use_last_workfile is not None:
             data["start_last_workfile"] = use_last_workfile
+
+        if app_args:
+            data["app_args"] = app_args
 
         # TODO handle raise errors
         failed = True
@@ -688,6 +703,14 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
                 help="Use last workfile",
                 default=None,
             )
+            .option(
+                "--app-args",
+                help=(
+                    "Additional arguments for the application executable,"
+                    " as one string e.g. --app-args=\"-n --flag value\""
+                ),
+                default=None,
+            )
         )
         (
             main_group.command(
@@ -707,6 +730,14 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
             .option(
                 "--use-last-workfile",
                 help="Use last workfile",
+                default=None,
+            )
+            .option(
+                "--app-args",
+                help=(
+                    "Additional arguments for the application executable,"
+                    " as one string e.g. --app-args=\"-n --flag value\""
+                ),
                 default=None,
             )
         )
@@ -786,6 +817,7 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
         app: str,
         workfile_path: Optional[str] = None,
         use_last_workfile: Optional["BoolArg"] = None,
+        app_args: Optional[str] = None,
     ) -> None:
         """Launch application.
 
@@ -797,6 +829,8 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
             workfile_path (str | None): Workfile path to use.
             use_last_workfile (Literal["1", "0"] | None): Explicitly tell
                 to use last workfile.
+            app_args (str | None): Additional application arguments
+                as one shell-like string.
 
         """
         if workfile_path:
@@ -814,6 +848,7 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
             task,
             workfile_path=workfile_path,
             use_last_workfile=use_last_workfile,
+            app_args=_split_app_args(app_args),
         )
 
     def _cli_launch_with_task_id(
@@ -823,6 +858,7 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
         app: str,
         workfile_path: Optional[str] = None,
         use_last_workfile: Optional["BoolArg"] = None,
+        app_args: Optional[str] = None,
     ) -> None:
         """Launch application using project name, task id and full app name.
 
@@ -833,6 +869,8 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
             workfile_path (str | None): Workfile path to use.
             use_last_workfile (Literal["1", "0"] | None): Explicitly tell
                 to use last workfile.
+            app_args (str | None): Additional application arguments
+                as one shell-like string.
 
         """
         if workfile_path:
@@ -856,6 +894,7 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
             task_entity["name"],
             workfile_path=workfile_path,
             use_last_workfile=use_last_workfile,
+            app_args=_split_app_args(app_args),
         )
 
     def _cli_launch_with_workfile_id(

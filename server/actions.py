@@ -97,10 +97,19 @@ async def get_action_manifests(
 
     kwargs = {}
     if SimpleForm is not None:
-        kwargs["config_fields"] = SimpleForm().boolean(
-            "skip_last_workfile",
-            label="Skip last workfile",
-            value=False,
+        kwargs["config_fields"] = (
+            SimpleForm()
+            .boolean(
+                "skip_last_workfile",
+                label="Skip last workfile",
+                value=False,
+            )
+            .text(
+                "launch_args",
+                label="Launch arguments",
+                value="",
+                placeholder="e.g. -n --flag value",
+            )
         )
 
     for task_type, app_names in app_names_by_task_type.items():
