@@ -1035,10 +1035,12 @@ class ProcessMonitorWindow(QtWidgets.QDialog):
         # Use QTextEdit instead of QPlainTextEdit for HTML support
         self._output_text = QtWidgets.QTextEdit()
         self._output_text.setReadOnly(True)
-        # Set monospace font for consistent output formatting
-        font = QtGui.QFont("Noto Sans Mono, Courier New, monospace")
-        font.setPointSize(9)
-        self._output_text.setFont(font)
+        # Set monospace font for consistent output formatting. Use
+        #   stylesheet because the window stylesheet defines font family
+        #   for all widgets, which would override 'setFont'.
+        self._output_text.setStyleSheet(
+            'font-family: "Noto Sans Mono"; font-size: 9pt;'
+        )
         self._output_text.setPlaceholderText(
             "Double-click a process row to view its output file content...")
 
