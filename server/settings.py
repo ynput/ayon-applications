@@ -20,6 +20,8 @@ DEFAULT_APP_GROUPS = {
     "maya",
     "adsk_3dsmax",
     "flame",
+    "flameassist",
+    "flare",
     "gaffer",
     "katana",
     "nuke",
@@ -403,6 +405,10 @@ class ApplicationsSettings(BaseSettingsModel):
         default_factory=AppGroup, title="3ds Max")
     flame: AppGroup = SettingsField(
         default_factory=AppGroup, title="Flame")
+    flameassist: AppGroup = SettingsField(
+        default_factory=AppGroup, title="Flame Assist")
+    flare: AppGroup = SettingsField(
+        default_factory=AppGroup, title="Flare")
     gaffer: AppGroup = SettingsField(
         default_factory=AppGroup, title="Gaffer")
     katana: AppGroup = SettingsField(
@@ -558,6 +564,16 @@ class ProjectToolsModel(BaseSettingsModel):
 
 
 class ApplicationsAddonSettings(BaseSettingsModel):
+    only_available: bool = SettingsField(
+        True,
+        title="Show only available applications",
+        description=(
+            "Enable to show only applications for which the executable"
+            " paths are found on the running machine. Works only for"
+            " the Launcher tool, other tools and integrations are not"
+            " affected."
+        )
+    )
     applications: ApplicationsSettings = SettingsField(
         default_factory=ApplicationsSettings,
         title="Applications Definitions",
@@ -616,6 +632,7 @@ def _get_tools_defaults():
 
 
 DEFAULT_VALUES = {
+    "only_available": True,
     "project_applications": {
         "profiles": [
             {

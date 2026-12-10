@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sys
 import json
+import platform
 import traceback
 import tempfile
 import warnings
@@ -28,7 +29,7 @@ from ayon_core.addon import (
 
 from .version import __version__
 from .constants import APPLICATIONS_ADDON_ROOT
-from .defs import LaunchTypes
+from .defs import LaunchTypes, ApplicationExecutable
 from .manager import ApplicationManager
 from .exceptions import (
     ApplicationLaunchFailed,
@@ -220,10 +221,19 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
         """
         if filename is None:
             filename = os.path.basename(path)
-        endpoint = f"addons/{cls.name}/{cls.version}/customIcons/{filename}"
-        response = ayon_api.upload_file(
-            endpoint, path
+        # Pass full url, 'ayon_api' handles relative endpoint of
+        #   'upload_file' differently based on its version.
+        # TODO Simplify to relative endpoint once AYON launcher 1.5.1
+        #   (ayon-python-api 1.2.11) is minimum compatible version.
+        # endpoint = (
+        #     f"api/addons/{cls.name}/{cls.version}/customIcons/{filename}"
+        # )
+        # response = ayon_api.upload_file(endpoint, path)
+        url = (
+            f"{ayon_api.get_base_url()}/api/addons/{cls.name}/{cls.version}"
+            f"/customIcons/{filename}"
         )
+        response = ayon_api.upload_file(url, path)
         response.raise_for_status()
 
     @classmethod
@@ -316,7 +326,7 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
 
         Args:
             project_name (str | None): Project name.
-            task_id (str | None): Task id for which applications are fitlered.
+            task_id (str | None): Task id for which applications are filtered.
             variant (str | None): Settings variant. Current settings variant
                 is used if not passed in.
             version (str | None): Specific version of applications addon
@@ -333,7 +343,19 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
                 "variant_label": str
                 "icon": dict[str, str] | None
                 "show_grouped": bool
+                "executables": dict[str, list[str]]
+                "show_only_available": bool
             }
+
+            'executables' are raw paths from settings by platform name
+                ('windows', 'linux', 'darwin'). Not available with older
+                versions of applications addon.
+
+            'show_only_available' is value of 'only_available' setting
+                resolved on server for the context, the same for all items.
+                Launcher tool should show only applications with valid
+                executable if enabled. It is 'True' (the setting default)
+                if older version of applications addon does not provide it.
 
         Returns:
             list[dict]: Application items.
@@ -358,6 +380,10 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
             f"apps{context_path}?{query}"
         )
         app_items = response.data["applications"]
+        # Value is in response only once, but it is related to all items
+        show_only_available = response.data.get("show_only_available", True)
+        for app_item in app_items:
+            app_item["show_only_available"] = show_only_available
 
         # Fill icon urls with 'addon_url' and prepare icon definitions
         if not version:
@@ -377,6 +403,42 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
                 "url": url.lstrip("/"),
             }
         return app_items
+
+    @classmethod
+    def validate_app_items_executable_paths(
+        cls, app_items: list[dict[str, Any]]
+    ) -> dict[str, bool | None]:
+        """Validate if applications have existing executable on this machine.
+
+        Executables for the current platform are checked the same way as
+            on application launch, using 'ApplicationExecutable.exists'.
+            Result describes only the machine where this is called.
+
+        Args:
+            app_items (list[dict[str, Any]]): Application items from
+                'get_application_items'.
+
+        Returns:
+            dict[str, bool | None]: Validity by application full name.
+                'True' if any executable for current platform exists,
+                'False' if none exists or no executable is set. 'None' if
+                item does not contain 'executables', e.g. older
+                applications addon version is used for the context.
+
+        """
+        platform_name = platform.system().lower()
+        output = {}
+        for app_item in app_items:
+            has_valid_executable = None
+            executables = app_item.get("executables")
+            if executables is not None:
+                has_valid_executable = any(
+                    ApplicationExecutable(executable).exists()
+                    for executable in executables.get(platform_name, [])
+                )
+            name = app_item["full_name"]
+            output[name] = has_valid_executable
+        return output
 
     @classmethod
     def get_tool_items(
@@ -542,23 +604,31 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
                     next(iter(self.__class__._icons_cache))
                 )
 
+        def _download_icon(filename: str) -> bytes | None:
+            # Use connection of 'ayon_api' to use the same SSL
+            #   verification and client certificate as other requests
+            #   to the server (e.g. 'AYON_CA_FILE' and 'AYON_CERT_FILE')
+            response = ayon_api.raw_get(
+                f"addons/{self.name}/{self.version}/icons/{filename}"
+            )
+            if response.status_code == 404:
+                return None
+            # Raise on connection and server errors so the result is not
+            #   cached and the icon is requested again next time
+            response.raise_for_status()
+            return response.content
+
         async def _get_web_icon(request):
-            from aiohttp import web, ClientSession
+            import asyncio
+            from aiohttp import web
 
             filename: str = os.path.basename(request.match_info["filename"])
             # TODO find better way how to cache
             if filename not in self.__class__._icons_cache:
-                base_url = ayon_api.get_base_url()
-                url = (
-                    f"{base_url}/api/addons/{self.name}/{self.version}"
-                    f"/icons/{filename}"
+                # Request is blocking, run it outside of event loop
+                data = await asyncio.get_running_loop().run_in_executor(
+                    None, _download_icon, filename
                 )
-                data = None
-                async with ClientSession() as session:
-                    async with session.get(url) as resp:
-                        if resp.status == 200:
-                            data = await resp.read()
-
                 _cache_icon(filename, data)
 
             body = self.__class__._icons_cache[filename]
