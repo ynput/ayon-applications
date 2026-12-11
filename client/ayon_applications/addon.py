@@ -645,6 +645,8 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
 
     # --- CLI ---
     def cli(self, addon_click_group) -> None:
+        import click
+
         main_group = click_wrap.group(
             self._cli_main, name=self.name, help="Applications addon"
         )
@@ -665,6 +667,19 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
                 "--envgroup",
                 help="Environment group (e.g. \"farm\")",
                 default=None
+            )
+            .option(
+                "--launch-type",
+                help="Launch type used to filter prelaunch hooks",
+                type=click.Choice([
+                    LaunchTypes.local,
+                    LaunchTypes.farm_render,
+                    LaunchTypes.farm_publish,
+                    LaunchTypes.remote,
+                    LaunchTypes.automated,
+                ]),
+                default=LaunchTypes.farm_render,
+                show_default=True,
             )
         )
         (
@@ -751,6 +766,7 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
         task: str,
         app: str,
         envgroup: str,
+        launch_type: str,
     ) -> None:
         """Produces json file with environment based on project and app.
 
@@ -763,11 +779,17 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
             task (str): Task name.
             app (str): Full application name e.g. 'maya/2024'.
             envgroup (str): Environment group.
+            launch_type (str): Launch type used to filter prelaunch hooks.
 
         """
         if all((project, folder, task, app)):
-            env = self.get_farm_publish_environment_variables(
-                project, folder, task, app, env_group=envgroup,
+            env = self.get_app_environments_for_context(
+                project,
+                folder,
+                task,
+                app,
+                env_group=envgroup,
+                launch_type=launch_type,
             )
         else:
             env = os.environ.copy()
