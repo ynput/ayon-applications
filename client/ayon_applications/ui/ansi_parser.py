@@ -187,6 +187,8 @@ class AnsiToHtmlConverter:
         # Convert newlines to <br> tags
         result = "".join(result_parts).replace("\n", "<br>")
 
-        return (
-            f'<pre style="margin: 0; font-family: monospace;">{result}</pre>'
-        )
+        # Use 'div' with 'white-space: pre' instead of 'pre' tag. Qt sets
+        #   generic 'monospace' font family for 'pre' which does not resolve
+        #   to a monospace font on all platforms, so the text inherits the
+        #   widget font instead.
+        return f'<div style="white-space: pre;">{result}</div>'
