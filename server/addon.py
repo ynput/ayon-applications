@@ -59,6 +59,7 @@ from .utils import (
     get_tool_items,
     get_app_names_by_task_type,
     get_host_name_from_workfile,
+    store_workfiles_host_name,
 )
 from .actions import (
     get_action_manifests,
@@ -734,15 +735,7 @@ class ApplicationsAddon(BaseServerAddon):
                     changes.append((workfile_entity["id"], mapped_host_name))
 
             for chunk in create_chunks(changes):
-                async with Postgres.transaction():
-                    for (workfile_id, host_name) in chunk:
-                        await Postgres.execute(
-                            f"UPDATE project_{project_name}.workfiles"
-                            " SET data = jsonb_set(data, '{host_name}', $1)"
-                            " WHERE id = $2;",
-                            host_name,
-                            workfile_id
-                        )
+                await store_workfiles_host_name(project_name, dict(chunk))
 
         await Postgres.execute(
             "INSERT INTO public.addon_data"

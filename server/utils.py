@@ -3,6 +3,8 @@ import os
 from typing import Any
 import urllib.parse
 
+from ayon_server.lib.postgres import Postgres
+
 from .constants import (
     LABELS_BY_GROUP_NAME,
     ICONS_BY_GROUP_NAME,
@@ -62,6 +64,32 @@ def get_host_name_from_workfile(
     if not extension:
         return None
     return EXT_TO_HOST_MAPPING.get(extension.lower())
+
+
+async def store_workfiles_host_name(
+    project_name: str,
+    host_name_by_workfile_id: dict[str, str],
+) -> None:
+    """Store host name to workfile entities data.
+
+    Workfiles that already have a host name set are not changed.
+
+    Args:
+        project_name (str): Project name.
+        host_name_by_workfile_id (dict[str, str]): Host name by workfile id.
+
+    """
+    # Use new connection as this may run in a background task that
+    #   inherited connection of a request.
+    async with Postgres.transaction(force_new=True):
+        for workfile_id, host_name in host_name_by_workfile_id.items():
+            await Postgres.execute(
+                f"UPDATE project_{project_name}.workfiles"
+                " SET data = jsonb_set(data, '{host_name}', $1)"
+                " WHERE id = $2 AND data->'host_name' IS NULL;",
+                host_name,
+                workfile_id
+            )
 
 
 def get_application_items(

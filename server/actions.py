@@ -1,3 +1,4 @@
+import asyncio
 import typing
 
 from ayon_server.actions import (
@@ -13,10 +14,23 @@ try:
 except ImportError:
     SimpleForm = None
 
+try:
+    from ayon_server.utils.background_tasks import create_background_task
+except ImportError:
+    # Backwards compatibility for AYON server older than 1.16.8
+    _background_tasks = set()
+
+    def create_background_task(coro, name=None):
+        task = asyncio.create_task(coro, name=name)
+        _background_tasks.add(task)
+        task.add_done_callback(_background_tasks.discard)
+        return task
+
 from .utils import (
     get_app_names_by_task_type,
     get_application_items,
     get_host_name_from_workfile,
+    store_workfiles_host_name,
     ApplicationItem,
 )
 
@@ -140,16 +154,26 @@ async def get_dynamic_action_manifests(
         for entity_id in context.entity_ids
     ]
     host_names = set()
+    missing_host_names = {}
     for workfile_entity in workfile_entities:
         host_name = workfile_entity.data.get("host_name")
-        # Fallback for workfiles that were not autofilled yet
+        # Fallback for workfiles that were not autofilled, e.g. project
+        #   restored from database dump
         if "host_name" not in workfile_entity.data:
             host_name = get_host_name_from_workfile(
                 workfile_entity.path,
                 getattr(workfile_entity.attrib, "extension", None),
             )
+            if host_name:
+                missing_host_names[workfile_entity.id] = host_name
         if host_name:
             host_names.add(host_name)
+
+    if missing_host_names:
+        create_background_task(
+            store_workfiles_host_name(project_name, missing_host_names),
+            name="store_workfiles_host_name",
+        )
 
     if not host_names:
         return []
