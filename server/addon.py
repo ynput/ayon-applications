@@ -245,6 +245,7 @@ class ApplicationsAddon(BaseServerAddon):
 
         app_name = entity_id_arg = command = None
         skip_last_workfile = None
+        launch_args = None
         if executor.identifier.startswith(IDENTIFIER_PREFIX):
             app_name = executor.identifier.removeprefix(IDENTIFIER_PREFIX)
             command = "launch-by-id"
@@ -256,6 +257,7 @@ class ApplicationsAddon(BaseServerAddon):
                 executor.variant,
             )
             skip_last_workfile = config.get("skip_last_workfile")
+            launch_args = (config.get("launch_args") or "").strip()
 
         elif executor.identifier.startswith(IDENTIFIER_WORKFILE_PREFIX):
             app_name = executor.identifier.removeprefix(
@@ -282,6 +284,9 @@ class ApplicationsAddon(BaseServerAddon):
             args.extend([
                 "--use-last-workfile", str(int(not skip_last_workfile))
             ])
+        if launch_args:
+            # Pass as one token so '-n' is not parsed as a CLI option
+            args.append(f"--app-args={launch_args}")
         # 'get_launcher_response' is available since AYON 1.8.3
         if hasattr(executor, "get_launcher_response"):
             return await executor.get_launcher_response(
