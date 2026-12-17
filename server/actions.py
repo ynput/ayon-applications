@@ -16,6 +16,7 @@ except ImportError:
 from .utils import (
     get_app_names_by_task_type,
     get_application_items,
+    get_host_name_from_workfile,
     ApplicationItem,
 )
 
@@ -141,6 +142,12 @@ async def get_dynamic_action_manifests(
     host_names = set()
     for workfile_entity in workfile_entities:
         host_name = workfile_entity.data.get("host_name")
+        # Fallback for workfiles that were not autofilled yet
+        if "host_name" not in workfile_entity.data:
+            host_name = get_host_name_from_workfile(
+                workfile_entity.path,
+                getattr(workfile_entity.attrib, "extension", None),
+            )
         if host_name:
             host_names.add(host_name)
 

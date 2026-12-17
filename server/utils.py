@@ -3,7 +3,11 @@ import os
 from typing import Any
 import urllib.parse
 
-from .constants import LABELS_BY_GROUP_NAME, ICONS_BY_GROUP_NAME
+from .constants import (
+    LABELS_BY_GROUP_NAME,
+    ICONS_BY_GROUP_NAME,
+    EXT_TO_HOST_MAPPING,
+)
 
 
 @dataclass
@@ -36,6 +40,28 @@ class ToolItem:
     variant_label: str
     host_names: list[str]
     app_variants: list[str]
+
+
+def get_host_name_from_workfile(
+    path: str | None,
+    extension: str | None = None,
+) -> str | None:
+    """Guess host name of a workfile based on its extension.
+
+    Args:
+        path (str | None): Workfile path.
+        extension (str | None): Workfile extension from attributes. Path
+            extension is used if not available.
+
+    Returns:
+        str | None: Host name or None if extension is not known.
+
+    """
+    if not extension and path:
+        extension = os.path.splitext(path)[-1]
+    if not extension:
+        return None
+    return EXT_TO_HOST_MAPPING.get(extension.lower())
 
 
 def get_application_items(
