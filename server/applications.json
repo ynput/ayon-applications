@@ -632,7 +632,7 @@
         "nukestudio": {
             "enabled": true,
             "host_name": "hiero",
-            "environment": "{\n    \"WORKFILES_STARTUP\": \"0\",\n    \"TAG_ASSETBUILD_STARTUP\": \"0\"\n}",
+            "environment": "{\n    \"WORKFILES_STARTUP\": \"0\"\n}",
             "variants": [
                 {
                     "name": "15-0",
@@ -717,7 +717,7 @@
         "hiero": {
             "enabled": true,
             "host_name": "hiero",
-            "environment": "{\n    \"WORKFILES_STARTUP\": \"0\",\n    \"TAG_ASSETBUILD_STARTUP\": \"0\"\n}",
+            "environment": "{\n    \"WORKFILES_STARTUP\": \"0\"\n}",
             "variants": [
                 {
                     "name": "15-0",
