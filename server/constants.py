@@ -1,3 +1,34 @@
+HOST_TO_EXT_MAPPING = {
+    "aftereffects": {".aep"},
+    "blender": {".blend"},
+    "celaction": {".scn"},
+    "cinema4d": {".c4d"},
+    "equalizer": {".3de"},
+    "flame": {".otoc"},
+    "fusion": {".comp"},
+    "hiero": {".hrox"},
+    "houdini": {".hip", ".hiplc", ".hipnc"},
+    "katana": {".katana"},
+    "maya": {".ma", ".mb"},
+    "max": {".max"},
+    "marvelousdesigner": {".zprj"},
+    "mochapro": {".mocha"},
+    "motionbuilder": {".fbx"},
+    "nuke": {".nk"},
+    "photoshop": {".psd", ".psb"},
+    "premiere": {".prproj"},
+    "resolve": {".drp"},
+    "silhouette": {".sfx"},
+    "substancedesigner": {".sbs", ".sbsar", ".sbsasm"},
+    "substancepainter": {".spp", ".toc"},
+    "tvpaint": {".tvpp"},
+    "zbrush": {".zpr"},
+}
+EXT_TO_HOST_MAPPING = {}
+for host_name, extensions in HOST_TO_EXT_MAPPING.items():
+    for extension in extensions:
+        EXT_TO_HOST_MAPPING[extension] = host_name
+
 INFO_BY_GROUP_NAME = {
     "adsk_3dsmax": {
         "label": "3ds Max",

@@ -58,6 +58,8 @@ from .utils import (
     get_application_items,
     get_tool_items,
     get_app_names_by_task_type,
+    get_host_name_from_workfile,
+    store_workfiles_host_name,
 )
 from .actions import (
     get_action_manifests,
@@ -66,37 +68,6 @@ from .actions import (
     IDENTIFIER_WORKFILE_PREFIX,
     DEBUG_TERMINAL_ID,
 )
-
-HOST_TO_EXT_MAPPING = {
-    "aftereffects": {".aep"},
-    "blender": {".blend"},
-    "celaction": {".scn"},
-    "cinema4d": {".c4d"},
-    "equalizer": {".3de"},
-    "flame": {".otoc"},
-    "fusion": {".comp"},
-    "hiero": {".hrox"},
-    "houdini": {".hip", ".hiplc", ".hipnc"},
-    "katana": {".katana"},
-    "maya": {".ma", ".mb"},
-    "max": {".max"},
-    "marvelousdesigner": {".zprj"},
-    "mochapro": {".mocha"},
-    "motionbuilder": {".fbx"},
-    "nuke": {".nk"},
-    "photoshop": {".psd", ".psb"},
-    "premiere": {".prproj"},
-    "resolve": {".drp"},
-    "silhouette": {".sfx"},
-    "substancedesigner": {".sbs", ".sbsar", ".sbsasm"},
-    "substancepainter": {".spp", ".toc"},
-    "tvpaint": {".tvpp"},
-    "zbrush": {".zpr"},
-}
-EXT_TO_HOST_MAPPING = {}
-for host_name, extensions in HOST_TO_EXT_MAPPING.items():
-    for extension in extensions:
-        EXT_TO_HOST_MAPPING[extension] = host_name
 
 
 def create_chunks(values: list, chunk_size=100):
@@ -756,25 +727,15 @@ class ApplicationsAddon(BaseServerAddon):
             ]
             changes = []
             for workfile_entity in workfile_entities:
-                ext = workfile_entity["attrib"].get("extension")
-                if not ext:
-                    ext = os.path.splitext(workfile_entity["path"])[-1]
-                if not ext:
-                    continue
-                mapped_host_name = EXT_TO_HOST_MAPPING.get(ext.lower())
+                mapped_host_name = get_host_name_from_workfile(
+                    workfile_entity["path"],
+                    workfile_entity["attrib"].get("extension"),
+                )
                 if mapped_host_name:
                     changes.append((workfile_entity["id"], mapped_host_name))
 
             for chunk in create_chunks(changes):
-                async with Postgres.transaction():
-                    for (workfile_id, host_name) in chunk:
-                        await Postgres.execute(
-                            f"UPDATE project_{project_name}.workfiles"
-                            " SET data = jsonb_set(data, '{host_name}', $1)"
-                            " WHERE id = $2;",
-                            host_name,
-                            workfile_id
-                        )
+                await store_workfiles_host_name(project_name, dict(chunk))
 
         await Postgres.execute(
             "INSERT INTO public.addon_data"

@@ -1829,7 +1829,7 @@
                             "cmd.exe"
                         ],
                         "darwin": [
-                            "Terminal.app"
+                            "/System/Applications/Utilities/Terminal.app"
                         ],
                         "linux": [
                             "gnome-terminal",
