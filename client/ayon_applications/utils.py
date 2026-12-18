@@ -14,6 +14,7 @@ from ayon_core import AYON_CORE_ROOT
 from ayon_core.settings import get_project_settings
 from ayon_core.lib import Logger, get_ayon_username, filter_profiles
 from ayon_core.addon import AddonsManager
+from ayon_core.pipeline.anatomy import RootMissingEnv
 from ayon_core.pipeline.template_data import get_template_data
 from ayon_core.pipeline.workfile import (
     get_workfile_template_key,
@@ -386,6 +387,12 @@ def prepare_app_environments(
     app = data["app"]
     log = data["log"]
     source_env = data["env"].copy()
+    anatomy = data.get("anatomy")
+    if anatomy is not None:
+        try:
+            source_env.update(anatomy.root_environments())
+        except RootMissingEnv as exc:
+            log.warning(f"Project root environments are not set: {exc}")
 
     # Store addons manager so it can be reused by following preparations
     addons_manager = data.get("addons_manager")
