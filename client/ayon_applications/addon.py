@@ -826,7 +826,7 @@ class ApplicationsAddon(AYONAddon, IPluginPaths, ITrayAction):
 
         elif use_last_workfile is not None:
             use_last_workfile = env_value_to_bool(
-                use_last_workfile, default=None
+                value=use_last_workfile, default=None
             )
 
         self.launch_application(
