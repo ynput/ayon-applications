@@ -49,6 +49,7 @@ if TYPE_CHECKING:
 
 from .settings import (
     ApplicationsAddonSettings,
+    DEFAULT_APP_GROUPS,
     DEFAULT_VALUES,
     applications_enum,
 )
@@ -267,6 +268,45 @@ class ApplicationsAddon(BaseServerAddon):
 
     async def get_default_settings(self):
         return self.get_settings_model()(**DEFAULT_VALUES)
+
+    async def convert_settings_overrides(
+        self, source_version: str, overrides: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Move custom apps that now have a built-in application group."""
+        applications = dict(overrides.get("applications", {}))
+        additional_apps = applications.get("additional_apps", [])
+        remaining_apps = []
+        for legacy in additional_apps:
+            name = legacy["name"]
+            if name not in DEFAULT_APP_GROUPS:
+                remaining_apps.append(legacy)
+                continue
+
+            group = {
+                key: value for key, value in legacy.items()
+                if key not in {"name", "label", "icon"}
+            }
+            existing = applications.get(name, {})
+            variants = {
+                variant["name"]: variant
+                for variant in group.get("variants", [])
+            }
+            variants.update(
+                (variant["name"], variant)
+                for variant in existing.get("variants", [])
+            )
+            group.update(existing)
+            if "variants" in group:
+                group["variants"] = list(variants.values())
+            applications[name] = group
+
+        if len(remaining_apps) != len(additional_apps):
+            applications["additional_apps"] = remaining_apps
+            overrides = {**overrides, "applications": applications}
+
+        return await super().convert_settings_overrides(
+            source_version, overrides
+        )
 
     async def create_action_config_hash(
         self,
